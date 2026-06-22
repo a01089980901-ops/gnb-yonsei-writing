@@ -11,7 +11,7 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GnB 연세스타 · 별이랑 영어 글쓰기 (v2.5 · 프록시)</title>
+<title>GnB 연세스타 · 별이랑 영어 글쓰기 (v2.6 · 프록시)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lora:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -334,7 +334,7 @@
 
 <script>
 /* =======================================================================
-   GnB 연세스타 · 영어 쓰기(WRITING) AI 교정 앱 (프로토타입 v2.5 · Netlify 프록시)
+   GnB 연세스타 · 영어 쓰기(WRITING) AI 교정 앱 (프로토타입 v2.6 · Netlify 프록시)
    - 입력: 학생이 직접 타이핑 (음성 X)
    - 교정 엔진: "별이" 글쓰기 페르소나 + Anthropic API
    - 3개 모듈:
@@ -685,6 +685,17 @@ $("loginBtn").onclick=async()=>{
   S.grade=g; S.name=n;
   $("loginBtn").disabled=true;
   showLoading("별이가 친구를 맞이할 준비를 하고 있어요… ✨");
+  // 외부 학습 차단 여부를 로그인 단계에서 먼저 확인
+  if(USE_BACKEND){
+    try{
+      const acc=await getGAS({action:"checkAccess", name:n});
+      if(acc && acc.blocked){
+        hideLoading(); $("loginBtn").disabled=false;
+        alert((acc.message||"지금은 우리 학원 학생만 이용할 수 있어요.")+"\n\n선생님께 문의해 주세요 😊");
+        return;
+      }
+    }catch(e){ /* 확인 실패 시엔 통과시키고, 시작 단계에서 다시 검사됨 */ }
+  }
   try{ await loadProgress(); } finally { hideLoading(); $("loginBtn").disabled=false; }
   $("greetName").textContent=n+" 친구, 반가워요!";
   show("menu");
