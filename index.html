@@ -11,7 +11,7 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GnB 연세스타 · 별이랑 영어 글쓰기 (v2.4 · 프록시)</title>
+<title>GnB 연세스타 · 별이랑 영어 글쓰기 (v2.5 · 프록시)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lora:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -334,7 +334,7 @@
 
 <script>
 /* =======================================================================
-   GnB 연세스타 · 영어 쓰기(WRITING) AI 교정 앱 (프로토타입 v2.4 · Netlify 프록시)
+   GnB 연세스타 · 영어 쓰기(WRITING) AI 교정 앱 (프로토타입 v2.5 · Netlify 프록시)
    - 입력: 학생이 직접 타이핑 (음성 X)
    - 교정 엔진: "별이" 글쓰기 페르소나 + Anthropic API
    - 3개 모듈:
@@ -577,12 +577,17 @@ async function getGAS(params){
 }
 async function startSessionIfBackend(){
   S.sessionStars=0;
-  if(!USE_BACKEND) return;
+  if(!USE_BACKEND) return true;
   try{
     const r=await postGAS({ action:"startSession", studentName:S.name, grade:S.grade,
                             module:"write-"+S.module, device:navigator.userAgent.slice(0,60) });
+    if(r && r.blocked){
+      alert((r.error||"지금은 우리 학원 학생만 이용할 수 있어요.")+"\n\n선생님께 문의해 주세요 😊");
+      return false;
+    }
     if(r&&r.ok){ S.sessionId=r.sessionId; S.studentId=r.studentId; if(typeof r.stars==="number"){ S.stars=r.stars; renderStars(); } }
   }catch(e){ console.warn("startSession 실패", e); }
+  return true;
 }
 async function endSessionIfAny(){
   if(USE_BACKEND && S.sessionId){
@@ -708,7 +713,7 @@ document.querySelectorAll(".mod").forEach(el=>{
     show("practice");
     if(S.module==="free"){
       $("practiceCard").innerHTML=`<div class="msg">별이가 준비하고 있어요… ✨</div>`;
-      await startSessionIfBackend(); await loadFreeTopics(); startFree();
+      if(!await startSessionIfBackend()){ show("menu"); return; } await loadFreeTopics(); startFree();
     } else if(S.module==="gnb"){
       renderGnbBrowse();
     } else {
@@ -744,7 +749,7 @@ function renderSetup(){
   markAttr(countRow,"data-count",S.count);
   $("goSetup").onclick=async()=>{
     $("practiceCard").innerHTML=`<div class="msg">별이가 문제를 고르는 중… ✨</div>`;
-    await startSessionIfBackend();
+    if(!await startSessionIfBackend()){ show("menu"); return; }
     let pool=[];
     if(USE_BACKEND){
       try{ const r=await getGAS({action:"getScripts", module:"sentence", grade:S.grade});
@@ -836,7 +841,7 @@ function gnbChapterView(){
       S.list=items; S.idx=0;
       S.setLabel=[S.gnbSeries,S.gnbBook,(S.gnbVol!==""?S.gnbVol+"권":""),c].filter(Boolean).join(" ");
       $("practiceCard").innerHTML=`<div class="msg">별이가 준비하고 있어요… ✨</div>`;
-      await startSessionIfBackend(); startSentence();
+      if(!await startSessionIfBackend()){ show("menu"); return; } startSentence();
     }, ()=>gnbVolView());
 }
 function noItems(msg){
