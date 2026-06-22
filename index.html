@@ -11,7 +11,7 @@
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>GnB 연세스타 · 별이랑 영어 글쓰기 (v2.6 · 프록시)</title>
+<title>GnB 연세스타 · 별이랑 영어 글쓰기 (v2.7 · 프록시)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lora:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -334,7 +334,7 @@
 
 <script>
 /* =======================================================================
-   GnB 연세스타 · 영어 쓰기(WRITING) AI 교정 앱 (프로토타입 v2.6 · Netlify 프록시)
+   GnB 연세스타 · 영어 쓰기(WRITING) AI 교정 앱 (프로토타입 v2.7 · Netlify 프록시)
    - 입력: 학생이 직접 타이핑 (음성 X)
    - 교정 엔진: "별이" 글쓰기 페르소나 + Anthropic API
    - 3개 모듈:
@@ -1031,7 +1031,7 @@ async function sendToByeol(studentText, item){
   const ref = (S.module==="gnb" && item) ? (item.en||"") : "";
   const topic = (S.module==="free" && S.topic) ? S.topic.title : "자유";
   const condition = (S.module==="free" && S.topic) ? (S.topic.cond||"") : "";
-  let data, lastErr;
+  let data, lastErr, blockedMsg=null;
 
   if(USE_BACKEND){
     // ✅ 배포 환경: 브라우저→GAS(scoreWriting)→Anthropic (CORS 회피 + 키 숨김 + 쓰기기록 자동 로깅)
@@ -1045,6 +1045,7 @@ async function sendToByeol(studentText, item){
           revision:isRev?"Y":"", prevText:isRev?(S.prevText||""):"",
           prevOverall:isRev?(S.prevOverall||""):"",
           prevFeedback:isRev?JSON.stringify((S.prevFeedback||[]).map(f=>({before:f.before,after:f.after}))):"" });
+        if(r && r.blocked){ blockedMsg = r.error || "오늘 체험 한도를 모두 사용했어요 😊"; break; }
         if(r && r.ok && r.result) data=r.result;
         else lastErr=new Error(r&&r.error ? ("서버: "+r.error+(r.detail?(" · "+r.detail):"")) : "서버 응답이 비어 있어요");
       }catch(e){ lastErr=e; console.warn("scoreWriting 실패(시도"+(attempt+1)+")", e); }
@@ -1060,6 +1061,12 @@ async function sendToByeol(studentText, item){
   if(!data){
     stopByeolLoader();
     $("submitBtn").disabled=false;
+    if(blockedMsg){
+      const st=$("status");
+      if(st){ st.innerHTML=`🌟 ${blockedMsg}`; st.style.color="var(--gold-soft)"; st.scrollIntoView({behavior:"smooth",block:"center"}); }
+      else alert(blockedMsg);
+      return;
+    }
     const msg = lastErr ? lastErr.message : "";
     const st=$("status");
     if(st){
